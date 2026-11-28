@@ -64,6 +64,7 @@ Screenshots of search, rule pages, export and builds, and how the pipeline works
 No install needed: the **[suriharvest-rules](https://github.com/threat-hunter-eu/suriharvest-rules/releases/latest)**
 nightly release has the redistributable free rulesets, merged, deduplicated and tested on Suricata 7 and 8. The
 first release (`rules-2026-11-17`): 65,968 rules per engine, 0 load errors. Every file: [suricata-update](https://github.com/threat-hunter-eu/suriharvest/blob/main/docs/suricata-update.md).
+Search the latest release in the browser, no install: **[threat-hunter-eu.github.io/suriharvest-rules](https://threat-hunter-eu.github.io/suriharvest-rules/)**.
 
 <!-- doctest: skip downloads the nightly release (root, network) -->
 ```bash

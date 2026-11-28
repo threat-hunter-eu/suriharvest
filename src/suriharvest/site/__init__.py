@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+from xml.sax.saxutils import escape as xml_escape
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
@@ -106,6 +107,14 @@ def _downloads(rel: Path, download_base: str) -> list[dict[str, str]]:
         if name and "/" not in name:
             out.append({"name": name, "sha256": digest, "url": f"{download_base.rstrip('/')}/{quote(name)}" if download_base else ""})
     return sorted(out, key=lambda d: d["name"])
+
+
+def _sitemap(prefix: str, names: list[str], build_epoch: int) -> str:
+    """sitemap.xml of the indexable pages (not 404.html); lastmod only with --build-epoch, so the bytes stay deterministic."""
+    lastmod = f"<lastmod>{datetime.fromtimestamp(build_epoch, UTC):%Y-%m-%d}</lastmod>" if build_epoch else ""
+    urls = ["" if n == "index.html" else n for n in names if n != "404.html"]
+    body = "".join(f"<url><loc>{xml_escape(prefix + u)}</loc>{lastmod}</url>\n" for u in sorted(urls))
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n'
 
 
 def build(
@@ -215,6 +224,10 @@ def build(
     shutil.copytree(WEB / "static" / "fonts", static / "fonts")
     shutil.copyfile(HERE / "static" / "site.js", static / "site.js")
     (out / ".nojekyll").write_text("", encoding="utf-8", newline="\n")
+    if site_url:  # a sitemap needs absolute URLs; the home page is listed as the base URL, like its canonical link
+        (out / "sitemap.xml").write_text(
+            _sitemap(f"{site_url.rstrip('/')}{base}", sorted(pages), build_epoch), encoding="utf-8", newline="\n"
+        )
     issued = datetime.fromtimestamp(build_epoch, UTC) if build_epoch else datetime.now(UTC)
     canonical = f"{site_url.rstrip('/')}{base}.well-known/security.txt" if site_url else ""
     (out / ".well-known").mkdir()

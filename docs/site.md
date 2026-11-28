@@ -7,7 +7,9 @@ page that filters a metadata index (`search-index.json`: msg, gid, sid, source, 
 It needs no workspace and shows no rule text. Pages reuse the web UI's stylesheet, icons, fonts and template
 macros; there is no inline script or style, and each page carries a `Content-Security-Policy` meta tag. Options:
 `--tag`, `--download-base` (prefix of the download links), `--base-url` (path the site is served under, e.g.
-`/suriharvest/`), `--site-url` (origin, for canonical links), `--build-epoch`. Same input, same bytes.
+`/suriharvest/`), `--site-url` (origin, for canonical links and `sitemap.xml`), `--build-epoch`. Same input, same
+bytes. With `--site-url`, `sitemap.xml` lists every page except `404.html`, the home page as the base URL (its
+canonical link), dated by `--build-epoch`.
 
 Every page footer names where to ask for a correction or a removal: the repository's issues and the address
 `security@threat-hunting.eu` (the project's role address, read by the maintainers; `SURIHARVEST_CONTACT`

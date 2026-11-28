@@ -12,6 +12,7 @@ Nightly rulesets are versioned separately by date (`rules-YYYY-MM-DD`); their ch
 ### Added
 
 - Python 3.14 and 3.15 are supported; CI tests 3.15 next to 3.12 and 3.13.
+- `site build --site-url` writes `sitemap.xml`: every page except `404.html`, the home page as the base URL.
 
 ## [0.1.1] - 2026-11-23
 
