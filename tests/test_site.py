@@ -52,6 +52,11 @@ def test_site_build_from_release_files(released: Path, tmp_path: Path):  # noqa:
     for f in ("static/style.css", "static/site.js", "static/theme.js", "static/icons.svg", ".nojekyll"):
         assert (site / f).is_file(), f
     assert any((site / "static" / "fonts").iterdir())
+    # sitemap: every indexable page, the home page as the base URL (its canonical link), never 404.html
+    sitemap = (site / "sitemap.xml").read_text()
+    assert "<loc>https://owner.example.invalid/suriharvest/</loc><lastmod>2025-11-14</lastmod>" in sitemap
+    assert "<loc>https://owner.example.invalid/suriharvest/search.html</loc>" in sitemap and sitemap.count("<loc>") == 6
+    assert "404.html" not in sitemap and "index.html" not in sitemap
     sec = (site / ".well-known" / "security.txt").read_text().splitlines()  # RFC 9116, one year from the build epoch
     assert "Contact: mailto:security@threat-hunting.eu" in sec and "Preferred-Languages: en" in sec
     assert "Expires: 2026-11-14T06:00:00Z" in sec
