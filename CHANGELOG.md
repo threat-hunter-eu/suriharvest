@@ -14,6 +14,14 @@ Nightly rulesets are versioned separately by date (`rules-YYYY-MM-DD`); their ch
 - Python 3.14 and 3.15 are supported; CI tests 3.15 next to 3.12 and 3.13.
 - `site build --site-url` writes `sitemap.xml`: every page except `404.html`, the home page as the base URL.
 
+### Fixed
+
+- Release notes no longer tell users to update suppressions for sids that did not move. When a source gives the same
+  logic another of its own sids (ET Open's Tor group rules shift addresses between groups every day), both releases
+  publish the source's own sid; these rules are now counted once in `RELEASE_NOTES.md` and listed under the new
+  `renumbered` key of `changes.json` instead of `moved` ("sid clash recorded in the shared sid map"). On
+  `rules-2026-11-28` that was 278 of 278 `moved` entries.
+
 ## [0.1.1] - 2026-11-23
 
 ### Fixed

@@ -60,7 +60,9 @@ carries the note `reclaimed_by=<owner source>` (an owner rule that had been rema
 is free because the rule holding it is gone), rows with a note never move again, and the release lists the move in `changes.json`
 (`reclaimed`) and in `RELEASE_NOTES.md`. Every other published sid that moves (one sid map serves every engine,
 so adding a second Suricata major can remap a rule that only clashes in the new major's ruleset) is listed under
-`moved` in both files. The nightly check (`python3 -I src/suriharvest/sidmap_check.py OLD NEW
+`moved` in both files. A source that gives the same rule logic another of its own sids (ET Open's Tor and IP-list
+group rules shift addresses between groups every day) is not a move: both releases publish the source's own sid, so
+those rules are counted in `RELEASE_NOTES.md` and listed under `renumbered` in `changes.json`. The nightly check (`python3 -I src/suriharvest/sidmap_check.py OLD NEW
 --manifest NEW_MANIFEST --previous-manifest PREVIOUS_MANIFEST --rules *.rules`) accepts exactly these transitions:
 new rows (a new remapped sid above the old floor), owner reclaims, a revision take-over (only the logic hash
 changes), and the retirement of rows without a note whose rule is in neither manifest (rows left out as duplicates
