@@ -410,7 +410,7 @@ def _build(
     changes = (
         _changes(prev_rows, manifest, notes)
         if prev_rows
-        else {"added": [], "removed": [], "modified": [], "reclaimed": [], "moved": [], "previous": None}
+        else {"added": [], "removed": [], "modified": [], "reclaimed": [], "moved": [], "renumbered": [], "previous": None}
     )
     gate_list = _gates(prev_summary, eng_summary, max_drop_pct, max_source_drop_pct) if gates else []
     src_rows = []
@@ -508,7 +508,9 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
     """added / removed / modified rules against the previous release. `reclaimed`: rules whose exported sid moved
     because the sidallocation.org owner of the sid reclaimed it (sid map note reclaimed_by= / owner_reclaim=).
     `moved`: every other published sid that moved (adding an engine major can remap a rule that only
-    clashes in the new major's ruleset, in every engine's build)."""
+    clashes in the new major's ruleset, in every engine's build). `renumbered`: the same logic under another
+    sid of its source, published under the source's own sid both times (e.g. ET Open's Tor and IP-list group
+    rules shift addresses between groups): no sid map remap, so nothing keyed on a sid has to change."""
     notes = notes or {}
     a = {(r["engine"], r["logic_hash"]): r for r in prev}
     b = {(r["engine"], r["logic_hash"]): r for r in now}
@@ -516,7 +518,10 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
     def brief(r: dict[str, Any]) -> dict[str, Any]:
         return {k: r.get(k) for k in ("engine", "logic_hash", "exported_sid", "rev", "source")}
 
-    modified, reclaimed, moved = [], [], []
+    def own_sid(r: dict[str, Any]) -> bool:
+        return r.get("sid") is not None and r.get("sid") == r.get("exported_sid")
+
+    modified, reclaimed, moved, renumbered = [], [], [], []
     for k in sorted(a.keys() & b.keys()):
         what = [f"{f} {a[k].get(f)} -> {b[k].get(f)}" for f in ("rev", "exported_sid", "source") if a[k].get(f) != b[k].get(f)]
         if what:
@@ -525,6 +530,8 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
             row = {**brief(b[k]), "gid": b[k].get("gid"), "previous_sid": a[k].get("exported_sid")}
             if notes.get(k[1]):
                 reclaimed.append({**row, "reason": notes[k[1]]})
+            elif own_sid(a[k]) and own_sid(b[k]):
+                renumbered.append({**row, "reason": "renumbered by the source; published under the source's own sid"})
             else:  # e.g. a second engine major: a clash in its ruleset remaps the rule in every engine (one sid map)
                 moved.append({**row, "reason": "sid clash recorded in the shared sid map"})
     return {
@@ -533,6 +540,7 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
         "modified": modified,
         "reclaimed": reclaimed,
         "moved": moved,
+        "renumbered": renumbered,
     }
 
 
@@ -1112,6 +1120,11 @@ def _notes(summary: dict[str, Any], changes: dict[str, Any]) -> str:
         ]
         if len(changes["moved"]) > 50:
             lines.append(f"- ... {len(changes['moved']) - 50} more in changes.json\n")
+    if changes.get("renumbered"):
+        lines.append(
+            f"\n{len(changes['renumbered']):,} rule(s) kept their logic under another sid of their source (the source "
+            "renumbered them; every rule still ships under the source's own sid, nothing to update): `renumbered` in changes.json\n"
+        )
     bad = [g for g in summary["gates"] if g["status"] == "fail"]
     if bad:
         lines.append("\n**Release gates failed:**\n" + "".join(f"- {g['name']}: {g['detail']}\n" for g in bad))

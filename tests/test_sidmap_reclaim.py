@@ -124,6 +124,28 @@ def test_release_changes_list_reclaims():
     assert "Other published sids that moved" in _notes(summary, plain)
 
 
+def test_source_renumbering_is_not_a_moved_sid():
+    """ET Open's Tor/IP-list group rules shift addresses between groups: the same logic shows up under another
+    sid of the source. Both releases publish the source's own sid, so it is not a move users must act on."""
+    h = "bb" * 8
+    prev = [{"engine": "suricata-8", "logic_hash": h, "gid": 1, "sid": 2522553, "exported_sid": 2522553, "rev": 1, "source": "et-open"}]
+    now = [{**prev[0], "sid": 2522562, "exported_sid": 2522562, "rev": 2}]
+    ch = _changes(prev, now)
+    assert ch["moved"] == [] and ch["reclaimed"] == []
+    assert [(m["previous_sid"], m["exported_sid"]) for m in ch["renumbered"]] == [(2522553, 2522562)]
+    assert ch["modified"] and "exported_sid 2522553 -> 2522562" in ch["modified"][0]["change"]
+    summary = {"generated_at": "2026-11-14T00:00:00Z", "content_id": "0" * 64, "engines": {}, "gates": []}
+    notes = _notes(summary, ch)
+    assert "Other published sids that moved" not in notes and "1 rule(s) kept their logic under another sid" in notes
+    # a remap away from the source's own sid (a clash) is still a move
+    remapped = [{**now[0], "exported_sid": 1900000001}]
+    ch = _changes(prev, remapped)
+    assert ch["renumbered"] == [] and [(m["previous_sid"], m["exported_sid"]) for m in ch["moved"]] == [(2522553, 1900000001)]
+    # rows without the source sid (older manifests) keep the old behaviour
+    bare = [{k: v for k, v in r.items() if k != "sid"} for r in (prev[0], now[0])]
+    assert len(_changes([bare[0]], [bare[1]])["moved"]) == 1
+
+
 def test_two_owner_rules_on_one_sid_keep_their_sids_across_builds(tmp_path: Path):
     """The owner ships two different rules with one sid (or two sources share its namespace). The
     remapped one keeps its new sid in every later build, and the map passes the append-only check."""
