@@ -6,7 +6,7 @@
 {% if items|length > limit %}<p class="xs muted">{{ (items|length - limit)|num }} more in <code>changes.json</code>.</p>{% endif %}
 {% endmacro %}
 {% block content %}
-<div class="page-head"><div><h1>Changes</h1><p class="lede">{% if changes.added is defined %}{{ changes.added|length|num }} added, {{ changes.removed|length|num }} removed, {{ changes.modified|length|num }} modified against the previous release.{% else %}No previous release to compare with.{% endif %}</p></div></div>
+<div class="page-head"><div><h1>Changes</h1><p class="lede">{% if changes.added is defined %}{{ n_changes('added') }} added, {{ n_changes('removed') }} removed, {{ n_changes('modified') }} modified against the previous release{% if per_engine %}, in each engine (the lists below show every engine){% endif %}.{% else %}No previous release to compare with.{% endif %}</p></div></div>
 {% if changes.added is defined %}
 <section class="card"><div class="card-head"><h2>Added</h2></div><div class="card-body">{{ rows(changes.added) }}</div></section>
 <section class="card"><div class="card-head"><h2>Removed</h2></div><div class="card-body">{{ rows(changes.removed) }}</div></section>

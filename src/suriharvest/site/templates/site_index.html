@@ -40,7 +40,7 @@
 {% if changes and changes.added is defined %}
 <section class="card" aria-labelledby="h-ch">
   <div class="card-head"><h2 id="h-ch">Since the previous release</h2><a class="small" href="changes.html">Details</a></div>
-  <div class="card-body"><p class="mb-0">{{ changes.added|length|num }} added &middot; {{ changes.removed|length|num }} removed &middot; {{ changes.modified|length|num }} modified</p></div>
+  <div class="card-body"><p class="mb-0">{{ n_changes('added') }} added &middot; {{ n_changes('removed') }} removed &middot; {{ n_changes('modified') }} modified{% if per_engine %} (in each engine){% endif %}</p></div>
 </section>
 {% endif %}
 </div>

@@ -144,6 +144,7 @@ def build(
     duplicates = sum(1 for r in manifest if r.get("excluded_reason") == "duplicate")
     index = _search_index(manifest)
 
+    from suriharvest.release import _per_engine
     from suriharvest.web import ui
 
     env = Environment(
@@ -171,6 +172,8 @@ def build(
         trademarks=project.TRADEMARKS,
     )
     env.filters["licence_links"] = licence_links
+    env.globals["n_changes"] = lambda name: _per_engine(changes, name)  # per engine: each rule is listed once per engine
+    env.globals["per_engine"] = len(changes.get("counts") or {}) > 1
     engines = sorted((summary.get("engines") or {}).items())
     pages: dict[str, tuple[str, dict[str, Any]]] = {
         "index.html": (
