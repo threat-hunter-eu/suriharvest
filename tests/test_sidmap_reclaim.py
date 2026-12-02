@@ -146,6 +146,39 @@ def test_source_renumbering_is_not_a_moved_sid():
     assert len(_changes([bare[0]], [bare[1]])["moved"]) == 1
 
 
+def test_new_logic_under_the_same_sid_is_modified_and_counts_are_per_engine():
+    """ET Open's IP-list rules get new addresses and a new rev every day: same source, same sid, new logic.
+    That is one modified rule, not one removed + one added; the notes count rules per engine, not engine rows."""
+    old, new, fresh, gone = "aa" * 8, "bb" * 8, "cc" * 8, "dd" * 8
+    base = {"gid": 1, "source": "et-open"}
+    prev, now = [], []
+    for e in ("suricata-7", "suricata-8"):
+        prev += [
+            {**base, "engine": e, "logic_hash": old, "sid": 2403300, "exported_sid": 2403300, "rev": 6454},
+            {**base, "engine": e, "logic_hash": gone, "sid": 2029000, "exported_sid": 2029000, "rev": 1},
+        ]
+        now += [
+            {**base, "engine": e, "logic_hash": new, "sid": 2403300, "exported_sid": 2403300, "rev": 6455},
+            {**base, "engine": e, "logic_hash": fresh, "sid": 2072000, "exported_sid": 2072000, "rev": 1},
+        ]
+    ch = _changes(prev, now)
+    assert [r["exported_sid"] for r in ch["added"]] == [2072000, 2072000]
+    assert [r["exported_sid"] for r in ch["removed"]] == [2029000, 2029000]
+    assert [(r["previous_logic_hash"], r["logic_hash"], r["change"]) for r in ch["modified"]] == [
+        (old, new, "logic changed; rev 6454 -> 6455")
+    ] * 2
+    assert ch["counts"]["suricata-8"] == {"added": 1, "removed": 1, "modified": 1, "reclaimed": 0, "moved": 0, "renumbered": 0}
+    summary = {"generated_at": "2026-12-02T00:00:00Z", "content_id": "0" * 64, "engines": {}, "gates": []}
+    assert "Changes since the previous release in each engine: +1 -1 ~1\n" in _notes(summary, ch)
+    # another source on the same sid is not the same rule
+    other = [{**r, "source": "hunt"} if r["logic_hash"] == new else r for r in now]
+    ch = _changes(prev, other)
+    assert not ch["modified"] and len(ch["added"]) == 4 and len(ch["removed"]) == 4
+    # engines that differ are listed one by one
+    ch = _changes(prev, [*now[:2], now[3]])
+    assert ": +1 -1 (suricata-7) / 2 (suricata-8) ~1 (suricata-7) / 0 (suricata-8)\n" in _notes(summary, ch)
+
+
 def test_two_owner_rules_on_one_sid_keep_their_sids_across_builds(tmp_path: Path):
     """The owner ships two different rules with one sid (or two sources share its namespace). The
     remapped one keeps its new sid in every later build, and the map passes the append-only check."""

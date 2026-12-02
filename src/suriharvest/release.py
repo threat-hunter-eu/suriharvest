@@ -510,13 +510,28 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
     `moved`: every other published sid that moved (adding an engine major can remap a rule that only
     clashes in the new major's ruleset, in every engine's build). `renumbered`: the same logic under another
     sid of its source, published under the source's own sid both times (e.g. ET Open's Tor and IP-list group
-    rules shift addresses between groups): no sid map remap, so nothing keyed on a sid has to change."""
+    rules shift addresses between groups): no sid map remap, so nothing keyed on a sid has to change.
+    A rule whose logic changed under the same exported sid of the same source (a new revision, e.g. ET Open's
+    IP-list rules every day) is `modified` ("logic changed", with `previous_logic_hash`), not removed + added.
+    `counts`: the number of entries of every list per engine (each rule is listed once per engine)."""
     notes = notes or {}
     a = {(r["engine"], r["logic_hash"]): r for r in prev}
     b = {(r["engine"], r["logic_hash"]): r for r in now}
 
     def brief(r: dict[str, Any]) -> dict[str, Any]:
         return {k: r.get(k) for k in ("engine", "logic_hash", "exported_sid", "rev", "source")}
+
+    def by_sid(rows: dict[tuple[str, str], dict[str, Any]], keys: set[tuple[str, str]]) -> dict[tuple[Any, ...], tuple[str, str]]:
+        seen: dict[tuple[Any, ...], list[tuple[str, str]]] = {}
+        for k in keys:
+            r = rows[k]
+            if r.get("exported_sid") is not None:
+                seen.setdefault((r["engine"], r.get("source"), r.get("gid") or 1, r["exported_sid"]), []).append(k)
+        return {s: ks[0] for s, ks in seen.items() if len(ks) == 1}  # only one-to-one pairs
+
+    gone, new = by_sid(a, a.keys() - b.keys()), by_sid(b, b.keys() - a.keys())
+    updated = sorted((gone[s], new[s]) for s in gone.keys() & new.keys())
+    paired_a, paired_b = {x for x, _ in updated}, {y for _, y in updated}
 
     def own_sid(r: dict[str, Any]) -> bool:
         return r.get("sid") is not None and r.get("sid") == r.get("exported_sid")
@@ -534,14 +549,32 @@ def _changes(prev: list[dict[str, Any]], now: list[dict[str, Any]], notes: dict[
                 renumbered.append({**row, "reason": "renumbered by the source; published under the source's own sid"})
             else:  # e.g. a second engine major: a clash in its ruleset remaps the rule in every engine (one sid map)
                 moved.append({**row, "reason": "sid clash recorded in the shared sid map"})
-    return {
-        "added": [brief(b[k]) for k in sorted(b.keys() - a.keys())],
-        "removed": [brief(a[k]) for k in sorted(a.keys() - b.keys())],
+    for x, y in updated:
+        what = ["logic changed"] + [f"{f} {a[x].get(f)} -> {b[y].get(f)}" for f in ("rev",) if a[x].get(f) != b[y].get(f)]
+        modified.append({**brief(b[y]), "previous_logic_hash": x[1], "change": "; ".join(what)})
+    modified.sort(key=lambda r: (r["engine"], r["logic_hash"]))
+    out: dict[str, Any] = {
+        "added": [brief(b[k]) for k in sorted(b.keys() - a.keys() - paired_b)],
+        "removed": [brief(a[k]) for k in sorted(a.keys() - b.keys() - paired_a)],
         "modified": modified,
         "reclaimed": reclaimed,
         "moved": moved,
         "renumbered": renumbered,
     }
+    engines = sorted({k[0] for k in a} | {k[0] for k in b})
+    out["counts"] = {e: {n: sum(1 for r in v if r["engine"] == e) for n, v in out.items()} for e in engines}
+    return out
+
+
+def _per_engine(changes: dict[str, Any], name: str) -> str:
+    """'N' when every engine lists the same number of `name` entries, else 'a (engine) / b (engine)'."""
+    counts = changes.get("counts") or {}
+    per = {e: c.get(name, 0) for e, c in counts.items()}
+    if not per:
+        return f"{len(changes.get(name) or []):,}"
+    if len(set(per.values())) == 1:
+        return f"{next(iter(per.values())):,}"
+    return " / ".join(f"{n:,} ({e})" for e, n in sorted(per.items()))
 
 
 def _gates(prev: dict[str, Any] | None, now: dict[str, dict[str, Any]], max_drop: float, max_src_drop: float) -> list[dict[str, Any]]:
@@ -1098,8 +1131,10 @@ def _notes(summary: dict[str, Any], changes: dict[str, Any]) -> str:
     for e, v in summary["engines"].items():
         lines.append(f"| {e} | {v.get('version') or '-'} | {v['rules']:,} |\n")
     if changes.get("added") is not None and (changes.get("added") or changes.get("removed") or changes.get("modified")):
+        each = " in each engine" if len(changes.get("counts") or {}) > 1 else ""
         lines.append(
-            f"\nChanges since the previous release: +{len(changes['added'])} -{len(changes['removed'])} ~{len(changes['modified'])}\n"
+            f"\nChanges since the previous release{each}: +{_per_engine(changes, 'added')} -{_per_engine(changes, 'removed')} "
+            f"~{_per_engine(changes, 'modified')}\n"
         )
     if changes.get("reclaimed"):
         lines.append(
@@ -1122,7 +1157,7 @@ def _notes(summary: dict[str, Any], changes: dict[str, Any]) -> str:
             lines.append(f"- ... {len(changes['moved']) - 50} more in changes.json\n")
     if changes.get("renumbered"):
         lines.append(
-            f"\n{len(changes['renumbered']):,} rule(s) kept their logic under another sid of their source (the source "
+            f"\n{_per_engine(changes, 'renumbered')} rule(s) kept their logic under another sid of their source (the source "
             "renumbered them; every rule still ships under the source's own sid, nothing to update): `renumbered` in changes.json\n"
         )
     bad = [g for g in summary["gates"] if g["status"] == "fail"]

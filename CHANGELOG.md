@@ -21,6 +21,11 @@ Nightly rulesets are versioned separately by date (`rules-YYYY-MM-DD`); their ch
   publish the source's own sid; these rules are now counted once in `RELEASE_NOTES.md` and listed under the new
   `renumbered` key of `changes.json` instead of `moved` ("sid clash recorded in the shared sid map"). On
   `rules-2026-11-28` that was 278 of 278 `moved` entries.
+- Release changes count a new revision of a rule as modified, not removed + added. A rule whose logic changed under
+  the same sid of the same source (ET Open's IP-list rules get new addresses every day) is listed under `modified`
+  with "logic changed" and `previous_logic_hash`. `RELEASE_NOTES.md` and the release site count rules per engine
+  (each rule was counted once per engine); `changes.json` has a new `counts` key per engine. On `rules-2026-12-01.2`
+  the notes said `+2230 -2176 ~364`; the real change was `+77 -50 ~1,220` in each engine.
 
 ## [0.1.1] - 2026-11-23
 
