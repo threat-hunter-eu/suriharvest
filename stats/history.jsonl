@@ -14,3 +14,4 @@
 {"content_id":"9fbe330721dcf5d76a88cdd2e137d6056206bc612b5c96acf7049785383b82f2","generated_at":"2026-12-03T00:00:00Z","rules":{"suricata-7":66133,"suricata-8":66133},"tag":"rules-2026-12-03"}
 {"content_id":"25b71cea1e3bdfac0cd64795ecacdb1241a2a7b57308f9c174e5bd9c290af4a7","generated_at":"2026-12-04T00:00:00Z","rules":{"suricata-7":66145,"suricata-8":66145},"tag":"rules-2026-12-04"}
 {"content_id":"ca52bbdb34b1b3b5f81186e9364f627fa50896197c3c5d0d8ca6880acca5b064","generated_at":"2026-12-05T00:00:00Z","rules":{"suricata-7":66157,"suricata-8":66157},"tag":"rules-2026-12-05"}
+{"content_id":"856cbef443a6ce73ee37ee4616cd80143721e4bb998167d9e370a8c23b11c75c","generated_at":"2026-12-08T00:00:00Z","rules":{"suricata-7":66188,"suricata-8":66188},"tag":"rules-2026-12-08"}
