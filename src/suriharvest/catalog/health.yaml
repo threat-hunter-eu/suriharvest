@@ -1,4 +1,24 @@
-candidates: []
+candidates:
+- licence: CC-BY-4.0
+  min_suricata: 8.0.0
+  name: offseq-mirage
+  notes: OffSeq - OffSeq Mirage honeypot attacker IPs, paths and user-agents
+  oisf_name: offseq/mirage
+  redistribute: unknown
+  status: active
+  tier: community
+  type: http-tarball
+  url: https://feeds.offseq.com/mirage-feed/latest/suricata/mirage.tar.gz
+- licence: BSD-3-Clause
+  min_suricata: 8.0.8
+  name: pb-22-open
+  notes: Pb-22 - Community Suricata rules backed by packet captures and reproducible validation
+  oisf_name: pb-22/open
+  redistribute: unknown
+  status: active
+  tier: community
+  type: http-file
+  url: https://raw.githubusercontent.com/Pb-22/Network_Detections/main/feed/suricata/pb22.rules
 excluded:
 - abuse.ch/sslbl-c2
 - malsilo/win-malware
