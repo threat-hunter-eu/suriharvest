@@ -29,3 +29,4 @@
 {"content_id":"403a09edeb18360ee8fb48e7b6b61fc304bad5a7f6fb47335acaf57a2ec4d341","generated_at":"2026-12-25T00:00:00Z","rules":{"suricata-7":66304,"suricata-8":66304},"tag":"rules-2026-12-25"}
 {"content_id":"4441a4697f2a44f444c259f0c5307bbd438c7f8de3dc58514ce618e7af1b82a0","generated_at":"2026-12-29T00:00:00Z","rules":{"suricata-7":66337,"suricata-8":66337},"tag":"rules-2026-12-29"}
 {"content_id":"7069a1b7502c2fec6224b97d21623f623f79ff5f55529d46a992fc3d9133a8fb","generated_at":"2026-12-30T00:00:00Z","rules":{"suricata-7":66347,"suricata-8":66347},"tag":"rules-2026-12-30"}
+{"content_id":"6ad8c02d5b95696d9e607775eb7ad7d2796aef7e96123771707409a05a7ce430","generated_at":"2026-12-31T00:00:00Z","rules":{"suricata-7":66345,"suricata-8":66345},"tag":"rules-2026-12-31"}
